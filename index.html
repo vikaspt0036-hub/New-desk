@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NewsDesk Pro — Multi-Source Newsroom</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-weight: 700; font-size: 1.05rem; }
+    .launch-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+    .launch-bar a, button {
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .launch-bar a:hover, button:hover { border-color: var(--accent); }
+    .controls {
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    input {
+      flex: 1 1 240px;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+      padding: 0 16px 80px;
+    }
+    .col {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+    .col-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      position: sticky;
+      top: 0;
+      background: var(--panel);
+    }
+    .item {
+      background: var(--card);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .item:hover { border-color: var(--border); }
+    .item a { color: var(--text); text-decoration: none; font-weight: 600; font-size: 0.92rem; }
+    .item a:hover { color: var(--accent); }
+    .meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--muted); }
+    .copy-btn { padding: 3px 8px; font-size: 0.75rem; }
+    .pad-toggle {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      border: none;
+      padding: 12px 16px;
+      border-radius: 999px;
+      z-index: 30;
+    }
+    .drawer {
+      position: fixed;
+      right: 16px;
+      bottom: 68px;
+      width: min(92vw, 420px);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 30;
+    }
+    .drawer.open { display: flex; }
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      resize: vertical;
+    }
+    .status { font-size: 0.8rem; color: var(--ok); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">NewsDesk Pro</div>
+    <div class="launch-bar" id="launchBar"></div>
+  </header>
+
+  <div class="controls">
+    <input id="searchInput" type="search" placeholder="Search headlines across all 5 sources..." />
+    <button id="refreshBtn" type="button">Refresh Feeds</button>
+    <span class="status" id="statusText"></span>
+  </div>
+
+  <main class="grid" id="grid"></main>
+
+  <button class="pad-toggle" id="padToggle" type="button">Script Pad</button>
+  <aside class="drawer" id="drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong>Script Pad (Auto-saved)</strong>
+      <button id="clearPad" type="button">Clear</button>
+    </div>
+    <textarea id="scriptPad" placeholder="Write news script notes here..."></textarea>
+  </aside>
+
+  <script>
+    const SOURCES = [
+      {
+        name: "Times of India",
+        site: "https://timesofindia.indiatimes.com/amp_home",
+        rss: "https://timesofindia.indiatimes.com/rssfeedstopstories.cms"
+      },
+      {
+        name: "Hindustan Times",
+        site: "https://www.hindustantimes.com/",
+        rss: "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml"
+      },
+      {
+        name: "India Today",
+        site: "https://www.indiatoday.in/",
+        rss: "https://www.indiatoday.in/rss/home"
+      },
+      {
+        name: "NDTV",
+        site: "https://www.ndtv.com/",
+        rss: "https://feeds.feedburner.com/ndtvnews-top-stories"
+      },
+      {
+        name: "Aaj Tak",
+        site: "https://www.aajtak.in/",
+        rss: "https://feeds.feedburner.com/aajtak-stories"
+      }
+    ];
+
+    const launchBar = document.getElementById("launchBar");
+    const grid = document.getElementById("grid");
+    const searchInput = document.getElementById("searchInput");
+    const statusText = document.getElementById("statusText");
+    const pad = document.getElementById("scriptPad");
+    const drawer = document.getElementById("drawer");
+
+    let allData = {};
+
+    SOURCES.forEach((s) => {
+      const a = document.createElement("a");
+      a.href = s.site;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = s.name;
+      launchBar.appendChild(a);
+    });
+
+    async function fetchFeed(source) {
+      const apiUrl = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(source.rss);
+      try {
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const items = Array.isArray(data.items) ? data.items.slice(0, 12) : [];
+        return items.map((it) => ({
+          title: it.title || "Untitled",
+          link: it.link || source.site,
+          pubDate: it.pubDate || ""
+        }));
+      } catch {
+        return [];
+      }
+    }
+
+    function render() {
+      const q = searchInput.value.trim().toLowerCase();
+      grid.innerHTML = "";
+
+      SOURCES.forEach((s) => {
+        const col = document.createElement("section");
+        col.className = "col";
+
+        const head = document.createElement("div");
+        head.className = "col-head";
+        head.innerHTML = `<strong>${s.name}</strong><a href="${s.site}" target="_blank" rel="noopener noreferrer">Open</a>`;
+        col.appendChild(head);
+
+        const items = (allData[s.name] || []).filter((it) =>
+          !q || it.title.toLowerCase().includes(q)
+        );
+
+        if (!items.length) {
+          const empty = document.createElement("div");
+          empty.className = "meta";
+          empty.textContent = q ? "No matching headlines." : "Feed blocked or unavailable; use Open link above.";
+          col.appendChild(empty);
+        } else {
+          items.forEach((it) => {
+            const card = document.createElement("article");
+            card.className = "item";
+
+            const link = document.createElement("a");
+            link.href = it.link;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = it.title;
+
+            const meta = document.createElement("div");
+            meta.className = "meta";
+
+            const time = document.createElement("span");
+            time.textContent = it.pubDate ? new Date(it.pubDate).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+
+            const copyBtn = document.createElement("button");
+            copyBtn.type = "button";
+            copyBtn.className = "copy-btn";
+            copyBtn.textContent = "Copy";
+            copyBtn.addEventListener("click", async () => {
+              try {
+                await navigator.clipboard.writeText(it.title);
+                copyBtn.textContent = "Copied";
+                setTimeout(() => (copyBtn.textContent = "Copy"), 1200);
+              } catch {
+                copyBtn.textContent = "Failed";
+              }
+            });
+
+            meta.append(time, copyBtn);
+            card.append(link, meta);
+            col.appendChild(card);
+          });
+        }
+
+        grid.appendChild(col);
+      });
+    }
+
+    async function loadAll() {
+      statusText.textContent = "Loading feeds...";
+      const results = await Promise.all(SOURCES.map((s) => fetchFeed(s)));
+      SOURCES.forEach((s, i) => {
+        allData[s.name] = results[i];
+      });
+      render();
+      statusText.textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    searchInput.addEventListener("input", render);
+    document.getElementById("refreshBtn").addEventListener("click", loadAll);
+
+    pad.value = localStorage.getItem("newsdesk_script_pad") || "";
+    pad.addEventListener("input", () => {
+      localStorage.setItem("newsdesk_script_pad", pad.value);
+    });
+    document.getElementById("clearPad").addEventListener("click", () => {
+      pad.value = "";
+      localStorage.removeItem("newsdesk_script_pad");
+    });
+    document.getElementById("padToggle").addEventListener("click", () => {
+      drawer.classList.toggle("open");
+    });
+
+    loadAll();
+  </script>
+</body>
+</html>
