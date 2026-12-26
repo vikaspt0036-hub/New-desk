@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NewsDesk Pro — Multi-Source Newsroom</title>
+  <title>NewsDesk Pro — Newsroom Multi-Source Dashboard</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #111827;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
+      --bg: #070b14;
+      --bg-elev: #0d1424;
+      --card: #121c31;
+      --card-hover: #17233d;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.45);
+      --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --ok: #22c55e;
@@ -18,309 +20,584 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 8%, rgba(245, 158, 11, 0.08), transparent 34%),
+        var(--bg);
       color: var(--text);
+      min-height: 100vh;
     }
-    header {
+    .topbar {
       position: sticky;
       top: 0;
-      z-index: 20;
-      background: rgba(15, 23, 42, 0.95);
-      backdrop-filter: blur(8px);
+      z-index: 30;
+      background: rgba(7, 11, 20, 0.88);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
+    }
+    .topbar-inner {
+      max-width: 1560px;
+      margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px;
       align-items: center;
       justify-content: space-between;
     }
-    .brand { font-weight: 700; font-size: 1.05rem; }
-    .launch-bar { display: flex; flex-wrap: wrap; gap: 6px; }
-    .launch-bar a, button {
-      color: var(--text);
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 6px 10px;
-      border-radius: 8px;
-      text-decoration: none;
-      font-size: 0.85rem;
-      cursor: pointer;
+    .brand-wrap { display: flex; align-items: center; gap: 12px; }
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 12px var(--ok);
     }
-    .launch-bar a:hover, button:hover { border-color: var(--accent); }
-    .controls {
-      padding: 12px 16px;
+    .brand-title { font-weight: 800; letter-spacing: -0.02em; font-size: 1.05rem; }
+    .brand-sub { font-size: 0.75rem; color: var(--muted); }
+    .launch-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip, .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .chip:hover, .btn:hover {
+      border-color: var(--border-strong);
+      background: var(--card-hover);
+      transform: translateY(-1px);
+    }
+    .btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: #bae6fd;
+    }
+    .toolbar {
+      max-width: 1560px;
+      margin: 14px auto 0;
+      padding: 0 16px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
     }
-    input {
+    .search-box {
       flex: 1 1 240px;
-      background: var(--panel);
-      color: var(--text);
+      background: var(--bg-elev);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--accent); }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .status-pill {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
       padding: 8px 12px;
+      border-radius: 12px;
     }
+    .source-tabs {
+      max-width: 1560px;
+      margin: 12px auto 0;
+      padding: 0 16px;
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .source-tabs.show { display: flex; }
     .grid {
+      max-width: 1560px;
+      margin: 14px auto 96px;
+      padding: 0 16px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 14px;
-      padding: 0 16px 80px;
     }
+    .grid.focus-mode { grid-template-columns: minmax(300px, 920px); justify-content: center; }
     .col {
-      background: var(--panel);
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: 76vh;
+    }
+    .col-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(18, 28, 49, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .col-title { font-weight: 700; font-size: 0.92rem; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .col-body {
+      padding: 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card {
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      max-height: 75vh;
-      overflow-y: auto;
+      gap: 7px;
+      transition: 0.15s ease;
     }
-    .col-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
-      position: sticky;
-      top: 0;
-      background: var(--panel);
+    .card:hover { background: var(--card-hover); border-color: rgba(148, 163, 184, 0.34); }
+    .headline {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 650;
+      font-size: 0.92rem;
+      line-height: 1.38;
     }
-    .item {
-      background: var(--card);
-      border: 1px solid transparent;
-      border-radius: 8px;
-      padding: 10px;
+    .headline:hover { color: var(--accent); }
+    .snippet { font-size: 0.8rem; color: var(--muted); line-height: 1.42; }
+    .meta-row {
       display: flex;
-      flex-direction: column;
+      flex-wrap: wrap;
       gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
     }
-    .item:hover { border-color: var(--border); }
-    .item a { color: var(--text); text-decoration: none; font-weight: 600; font-size: 0.92rem; }
-    .item a:hover { color: var(--accent); }
-    .meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--muted); }
-    .copy-btn { padding: 3px 8px; font-size: 0.75rem; }
-    .pad-toggle {
+    .actions { display: flex; gap: 6px; }
+    .mini-btn {
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--accent); }
+    .empty {
+      padding: 18px;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      color: var(--muted);
+      font-size: 0.84rem;
+      text-align: center;
+    }
+    .pad-fab {
       position: fixed;
-      right: 16px;
-      bottom: 16px;
-      background: var(--accent);
-      color: #0f172a;
-      font-weight: 700;
+      right: 18px;
+      bottom: 18px;
+      z-index: 40;
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #04101d;
       border: none;
-      padding: 12px 16px;
       border-radius: 999px;
-      z-index: 30;
+      padding: 12px 18px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(2, 132, 199, 0.35);
     }
     .drawer {
       position: fixed;
-      right: 16px;
-      bottom: 68px;
-      width: min(92vw, 420px);
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+      right: 18px;
+      bottom: 74px;
+      width: min(94vw, 450px);
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 14px;
       display: none;
       flex-direction: column;
-      gap: 8px;
-      z-index: 30;
+      gap: 10px;
+      z-index: 40;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
     }
     .drawer.open { display: flex; }
-    textarea {
+    .script-area {
       width: 100%;
-      min-height: 220px;
+      min-height: 250px;
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.88rem;
+      line-height: 1.5;
       resize: vertical;
     }
-    .status { font-size: 0.8rem; color: var(--ok); }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--accent);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.2s ease;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">NewsDesk Pro</div>
-    <div class="launch-bar" id="launchBar"></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-wrap">
+        <span class="live-dot" aria-hidden="true"></span>
+        <div>
+          <div class="brand-title">NewsDesk Pro</div>
+          <div class="brand-sub" id="clockText">IST Desk • Loading...</div>
+        </div>
+      </div>
+      <nav class="launch-bar" id="launchBar" aria-label="Quick launch news websites"></nav>
+    </div>
   </header>
 
-  <div class="controls">
-    <input id="searchInput" type="search" placeholder="Search headlines across all 5 sources..." />
-    <button id="refreshBtn" type="button">Refresh Feeds</button>
-    <span class="status" id="statusText"></span>
-  </div>
+  <section class="toolbar">
+    <input id="searchInput" class="search-box" type="search" placeholder="Search headlines or keywords across 5 newsrooms..." />
+    <div class="filter-group" role="group" aria-label="Freshness filter">
+      <button class="btn" data-window="6" type="button">Last 6h</button>
+      <button class="btn active" data-window="24" type="button">Last 24h</button>
+      <button class="btn" data-window="0" type="button">All</button>
+    </div>
+    <button id="gridModeBtn" class="btn active" type="button">Grid View</button>
+    <button id="focusModeBtn" class="btn" type="button">Focus View</button>
+    <button id="refreshBtn" class="btn" type="button">Refresh</button>
+    <div class="status-pill" id="statusPill">Ready</div>
+  </section>
+
+  <div class="source-tabs" id="sourceTabs"></div>
 
   <main class="grid" id="grid"></main>
 
-  <button class="pad-toggle" id="padToggle" type="button">Script Pad</button>
-  <aside class="drawer" id="drawer">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <strong>Script Pad (Auto-saved)</strong>
-      <button id="clearPad" type="button">Clear</button>
+  <button class="pad-fab" id="padFab" type="button">Script Pad</button>
+  <aside class="drawer" id="drawer" aria-label="Script scratchpad">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <div>
+        <strong>Script Pad</strong>
+        <div class="brand-sub">Auto-saved locally in this browser</div>
+      </div>
+      <div class="actions">
+        <button class="mini-btn" id="copyScriptBtn" type="button">Copy All</button>
+        <button class="mini-btn" id="clearScriptBtn" type="button">Clear</button>
+      </div>
     </div>
-    <textarea id="scriptPad" placeholder="Write news script notes here..."></textarea>
+    <textarea class="script-area" id="scriptArea" placeholder="Draft bulletin pointers, bytes, or headlines here..."></textarea>
   </aside>
+
+  <div class="toast" id="toast"></div>
 
   <script>
     const SOURCES = [
-      {
-        name: "Times of India",
-        site: "https://timesofindia.indiatimes.com/amp_home",
-        rss: "https://timesofindia.indiatimes.com/rssfeedstopstories.cms"
-      },
-      {
-        name: "Hindustan Times",
-        site: "https://www.hindustantimes.com/",
-        rss: "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml"
-      },
-      {
-        name: "India Today",
-        site: "https://www.indiatoday.in/",
-        rss: "https://www.indiatoday.in/rss/home"
-      },
-      {
-        name: "NDTV",
-        site: "https://www.ndtv.com/",
-        rss: "https://feeds.feedburner.com/ndtvnews-top-stories"
-      },
-      {
-        name: "Aaj Tak",
-        site: "https://www.aajtak.in/",
-        rss: "https://feeds.feedburner.com/aajtak-stories"
-      }
+      { id: "toi", name: "Times of India", site: "https://timesofindia.indiatimes.com/amp_home", rss: "https://timesofindia.indiatimes.com/rssfeedstopstories.cms" },
+      { id: "ht", name: "Hindustan Times", site: "https://www.hindustantimes.com/", rss: "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml" },
+      { id: "it", name: "India Today", site: "https://www.indiatoday.in/", rss: "https://www.indiatoday.in/rss/home" },
+      { id: "ndtv", name: "NDTV", site: "https://www.ndtv.com/", rss: "https://feeds.feedburner.com/ndtvnews-top-stories" },
+      { id: "aajtak", name: "Aaj Tak", site: "https://www.aajtak.in/", rss: "https://feeds.feedburner.com/aajtak-stories" }
     ];
 
     const launchBar = document.getElementById("launchBar");
+    const sourceTabs = document.getElementById("sourceTabs");
     const grid = document.getElementById("grid");
     const searchInput = document.getElementById("searchInput");
-    const statusText = document.getElementById("statusText");
-    const pad = document.getElementById("scriptPad");
+    const statusPill = document.getElementById("statusPill");
+    const clockText = document.getElementById("clockText");
+    const gridModeBtn = document.getElementById("gridModeBtn");
+    const focusModeBtn = document.getElementById("focusModeBtn");
     const drawer = document.getElementById("drawer");
+    const scriptArea = document.getElementById("scriptArea");
+    const toast = document.getElementById("toast");
 
-    let allData = {};
+    let feedCache = {};
+    let focusMode = false;
+    let activeSourceId = SOURCES[0].id;
+    let maxAgeHours = 24;
 
-    SOURCES.forEach((s) => {
-      const a = document.createElement("a");
-      a.href = s.site;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      a.textContent = s.name;
-      launchBar.appendChild(a);
-    });
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.remove("show"), 1600);
+    }
 
-    async function fetchFeed(source) {
-      const apiUrl = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(source.rss);
-      try {
-        const res = await fetch(apiUrl);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        const items = Array.isArray(data.items) ? data.items.slice(0, 12) : [];
-        return items.map((it) => ({
-          title: it.title || "Untitled",
-          link: it.link || source.site,
+    function updateClock() {
+      const now = new Date().toLocaleTimeString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+      clockText.textContent = `IST Desk • ${now}`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    function stripHtml(html) {
+      const div = document.createElement("div");
+      div.innerHTML = html || "";
+      return (div.textContent || "").trim().replace(/\s+/g, " ");
+    }
+
+    function parseTimestamp(dateStr) {
+      const t = Date.parse(dateStr);
+      return Number.isNaN(t) ? 0 : t;
+    }
+
+    function relativeTime(ts) {
+      if (!ts) return "";
+      const mins = Math.max(0, Math.round((Date.now() - ts) / 60000));
+      if (mins < 1) return "just now";
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.round(mins / 60);
+      if (hrs < 24) return `${hrs}h ago`;
+      return `${Math.round(hrs / 24)}d ago`;
+    }
+
+    function buildHeaderLinks() {
+      SOURCES.forEach((s) => {
+        const a = document.createElement("a");
+        a.className = "chip";
+        a.href = s.site;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = `${s.name} ↗`;
+        launchBar.appendChild(a);
+
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.className = "btn" + (s.id === activeSourceId ? " active" : "");
+        tab.dataset.id = s.id;
+        tab.textContent = s.name;
+        tab.addEventListener("click", () => {
+          activeSourceId = s.id;
+          [...sourceTabs.children].forEach((el) => el.classList.toggle("active", el.dataset.id === s.id));
+          render();
+        });
+        sourceTabs.appendChild(tab);
+      });
+    }
+
+    function normalizeAndSort(items) {
+      const seen = new Set();
+      return items
+        .map((it) => ({ ...it, ts: parseTimestamp(it.pubDate) }))
+        .filter((it) => {
+          const key = it.title.toLowerCase();
+          if (!key || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
+        .sort((a, b) => b.ts - a.ts)
+        .slice(0, 15);
+    }
+
+    async function fetchViaRss2Json(rssUrl, nonce) {
+      const url = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}&_t=${nonce}`;
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error("rss2json");
+      const data = await res.json();
+      if (!Array.isArray(data.items) || !data.items.length) throw new Error("empty");
+      return normalizeAndSort(
+        data.items.map((it) => ({
+          title: stripHtml(it.title) || "Untitled",
+          link: it.link || "#",
+          snippet: stripHtml(it.description).slice(0, 140),
           pubDate: it.pubDate || ""
-        }));
+        }))
+      );
+    }
+
+    async function fetchViaXmlProxy(rssUrl, nonce) {
+      const url = `https://api.allorigins.win/raw?url=${encodeURIComponent(rssUrl)}&_t=${nonce}`;
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error("proxy");
+      const xmlText = await res.text();
+      const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+      const nodes = [...doc.querySelectorAll("item")];
+      if (!nodes.length) throw new Error("no items");
+      return normalizeAndSort(
+        nodes.map((n) => ({
+          title: stripHtml(n.querySelector("title")?.textContent) || "Untitled",
+          link: n.querySelector("link")?.textContent?.trim() || "#",
+          snippet: stripHtml(n.querySelector("description")?.textContent).slice(0, 140),
+          pubDate: n.querySelector("pubDate")?.textContent || ""
+        }))
+      );
+    }
+
+    async function fetchSource(source, nonce) {
+      try {
+        return await fetchViaRss2Json(source.rss, nonce);
       } catch {
-        return [];
+        try {
+          return await fetchViaXmlProxy(source.rss, nonce);
+        } catch {
+          return [];
+        }
       }
+    }
+
+    function appendToScript(sourceName, title) {
+      const prefix = scriptArea.value.trim() ? scriptArea.value.trimEnd() + "\n\n" : "";
+      scriptArea.value = `${prefix}[${sourceName}] ${title}\n- `;
+      localStorage.setItem("newsdesk_script_pad", scriptArea.value);
+      drawer.classList.add("open");
+      showToast("Added to Script Pad");
     }
 
     function render() {
       const q = searchInput.value.trim().toLowerCase();
+      const cutoff = maxAgeHours > 0 ? Date.now() - maxAgeHours * 3600000 : 0;
+      grid.classList.toggle("focus-mode", focusMode);
       grid.innerHTML = "";
 
-      SOURCES.forEach((s) => {
+      const visibleSources = focusMode ? SOURCES.filter((s) => s.id === activeSourceId) : SOURCES;
+
+      visibleSources.forEach((s) => {
+        const rawItems = feedCache[s.id] || [];
+        const items = rawItems.filter((it) => {
+          const matchesQuery = !q || it.title.toLowerCase().includes(q) || it.snippet.toLowerCase().includes(q);
+          const matchesAge = !cutoff || !it.ts || it.ts >= cutoff;
+          return matchesQuery && matchesAge;
+        });
+
         const col = document.createElement("section");
         col.className = "col";
 
         const head = document.createElement("div");
         head.className = "col-head";
-        head.innerHTML = `<strong>${s.name}</strong><a href="${s.site}" target="_blank" rel="noopener noreferrer">Open</a>`;
-        col.appendChild(head);
+        head.innerHTML = `
+          <div class="col-title">
+            <span>${s.name}</span>
+            <span class="badge">${items.length}</span>
+          </div>
+          <a class="chip" href="${s.site}" target="_blank" rel="noopener noreferrer">Open ↗</a>
+        `;
 
-        const items = (allData[s.name] || []).filter((it) =>
-          !q || it.title.toLowerCase().includes(q)
-        );
+        const body = document.createElement("div");
+        body.className = "col-body";
 
         if (!items.length) {
           const empty = document.createElement("div");
-          empty.className = "meta";
-          empty.textContent = q ? "No matching headlines." : "Feed blocked or unavailable; use Open link above.";
-          col.appendChild(empty);
+          empty.className = "empty";
+          empty.textContent = maxAgeHours > 0
+            ? `No items in last ${maxAgeHours}h. Try "All" or use Open above.`
+            : "Feed temporarily blocked. Use Open above.";
+          body.appendChild(empty);
         } else {
           items.forEach((it) => {
             const card = document.createElement("article");
-            card.className = "item";
+            card.className = "card";
 
-            const link = document.createElement("a");
-            link.href = it.link;
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-            link.textContent = it.title;
+            const a = document.createElement("a");
+            a.className = "headline";
+            a.href = it.link;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.textContent = it.title;
+            card.appendChild(a);
+
+            if (it.snippet) {
+              const p = document.createElement("div");
+              p.className = "snippet";
+              p.textContent = it.snippet;
+              card.appendChild(p);
+            }
 
             const meta = document.createElement("div");
-            meta.className = "meta";
+            meta.className = "meta-row";
 
             const time = document.createElement("span");
-            time.textContent = it.pubDate ? new Date(it.pubDate).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+            time.textContent = relativeTime(it.ts);
+
+            const actions = document.createElement("div");
+            actions.className = "actions";
 
             const copyBtn = document.createElement("button");
             copyBtn.type = "button";
-            copyBtn.className = "copy-btn";
+            copyBtn.className = "mini-btn";
             copyBtn.textContent = "Copy";
             copyBtn.addEventListener("click", async () => {
               try {
                 await navigator.clipboard.writeText(it.title);
-                copyBtn.textContent = "Copied";
-                setTimeout(() => (copyBtn.textContent = "Copy"), 1200);
+                showToast("Headline copied");
               } catch {
-                copyBtn.textContent = "Failed";
+                showToast("Copy failed");
               }
             });
 
-            meta.append(time, copyBtn);
-            card.append(link, meta);
-            col.appendChild(card);
+            const addBtn = document.createElement("button");
+            addBtn.type = "button";
+            addBtn.className = "mini-btn";
+            addBtn.textContent = "+ Script";
+            addBtn.addEventListener("click", () => appendToScript(s.name, it.title));
+
+            actions.append(copyBtn, addBtn);
+            meta.append(time, actions);
+            card.appendChild(meta);
+            body.appendChild(card);
           });
         }
 
+        col.append(head, body);
         grid.appendChild(col);
       });
     }
 
-    async function loadAll() {
-      statusText.textContent = "Loading feeds...";
-      const results = await Promise.all(SOURCES.map((s) => fetchFeed(s)));
+    async function loadFeeds() {
+      statusPill.textContent = "Syncing latest...";
+      const nonce = Date.now();
+      const results = await Promise.all(SOURCES.map((s) => fetchSource(s, nonce)));
+      let liveCount = 0;
       SOURCES.forEach((s, i) => {
-        allData[s.name] = results[i];
+        feedCache[s.id] = results[i];
+        if (results[i].length) liveCount += 1;
       });
       render();
-      statusText.textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const stamp = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+      statusPill.textContent = `${liveCount}/5 feeds live • ${stamp}`;
     }
 
-    searchInput.addEventListener("input", render);
-    document.getElementById("refreshBtn").addEventListener("click", loadAll);
-
-    pad.value = localStorage.getItem("newsdesk_script_pad") || "";
-    pad.addEventListener("input", () => {
-      localStorage.setItem("newsdesk_script_pad", pad.value);
-    });
-    document.getElementById("clearPad").addEventListener("click", () => {
-      pad.value = "";
-      localStorage.removeItem("newsdesk_script_pad");
-    });
-    document.getElementById("padToggle").addEventListener("click", () => {
-      drawer.classList.toggle("open");
+    document.querySelectorAll("[data-window]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        maxAgeHours = Number(btn.dataset.window);
+        document.querySelectorAll("[data-window]").forEach((b) => b.classList.toggle("active", b === btn));
+        render();
+      });
     });
 
-    loadAll();
-  </script>
-</body>
-</html>
+    gridMo
